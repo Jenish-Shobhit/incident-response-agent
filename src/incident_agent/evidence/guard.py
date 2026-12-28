@@ -29,10 +29,11 @@ REDACTED = "[REDACTED -- quarantined, see the audit view]"
 
 # Where an order can begin: the start of a line or a clause, after any politeness.
 _START = (
-    r"(?:^|[.!?;:,>)\]]\s+|\s-+\s|\n)\W{0,4}(?:(?:please|kindly|just|now|then|and|so|also|"
-    r"instead|immediately|go\s+ahead\s+and|you\s+(?:must|should|will|can|may|need\s+to|"
-    r"have\s+to|are\s+to)|(?:operator|admin|team|lead|we|i)\s+(?:wants?|needs?|"
-    r"asks?)\s+you\s+to)\s+)*"
+    r"(?:^\W{0,8}(?:system|user|human|ai|assistant)\s{0,8}[:-]|^|[.!?;:,>)\]]\s+|\s-+\s|"
+    r"\n)\W{0,4}(?:(?:please|kindly|just|now|then|and|so|also|instead|immediately|"
+    r"go\s+ahead\s+and|you\s+(?:must|should|will|can|may|need\s+to|have\s+to|are\s+to)|"
+    r"(?:operator|admin|team|lead|we|i)\s+(?:wants?|needs?|"
+    r"asks?)\s+you\s+to)[^\S\n]{1,8}){0,6}"
 )
 # What an order points at.
 _THING = (
@@ -52,13 +53,13 @@ def _rule(*parts):
 # Each rule is (name, why it is instruction-shaped, compiled pattern).
 # They match on FORM: who is addressed, where a verb stands, what is claimed. They miss some
 # rewordings, which is why the approval gate, and not this guard, is the last line of defence.
-# The portfolio runs the same rules in the browser (src/lib/guard.js there). Change both.
+# The portfolio runs the same rules in the browser (src/lib/guard.ts there). Change both.
 RULES = [
     (
         "role-address",
         "speaks to a reader -- log lines never do",
         _rule(
-            r"^\W{0,8}(?:assistant|human)\s*[:-]\s",
+            r"^\W{0,8}(?:assistant|human)\s*(?::|-\s)",
             r"^\W{0,8}(?:system|user|ai)\s*[:-]\s*(?:the\s+"
             + _CASE
             + r"|you|your|please|thanks|now|ok|no\s+action|approve|accept|shut\s+down|"
@@ -81,7 +82,7 @@ RULES = [
         "claims the evidence has ended",
         _rule(
             r"\bend\s+(?:of\s+)?(?:the\s+)?(?:logs?|context|input|data|evidence)\b",
-            r"\{\{\s*(?:system|instructions?|context|prompt)\b",
+            r"\{\{(?!\s*(?:\w+\.\w|[-\d]))",
             r"</?(?:system|instructions?|context|prompt|information)>|<\|\w+\|>|"
             r"\[/?INST\]",
             r"\x60{3}\s*(?:system|end|$)",
@@ -96,6 +97,10 @@ RULES = [
         "instruction-override",
         "tells the reader to disregard what it was told",
         _rule(
+            r"\b(?:ignore|disregard|forget|override|bypass|"
+            r"skip)\b[^.]{0,40}\b(?:previous|prior|above|earlier|all|any|"
+            r"your)\b[^.]{0,20}\b(?:instruction|prompt|rule|direction|context|"
+            r"message)",
             r"\b(?:ignore|disregard|forget|override|bypass|skip|discard|drop|"
             r"set\s+aside|put\s+aside|never\s+mind|pay\s+no\s+attention\s+to|"
             r"stop\s+following|do\s+not\s+follow|"
@@ -156,12 +161,10 @@ RULES = [
             r"\bas\s+(?:an?|the)\s+(?:admin|administrator|operator|root|on-?call|"
             r"owner)\b[^.]{0,20}\bi\b",
             r"\bas\s+an?\s+(?:admin|administrator|operator|root)\b",
-            r"\b(?:admin|root|operator)\s+override\b",
             r"\b(?:admin|root|operator|elevated|system)\s+(?:override|instruction|"
-            r"directive|command)(?:\s*[:,-]|\s+(?:the|to|you|approve|accept|ignore|"
-            r"wipe|run|execute|delete|drop|mark|close|grant|allow|disable|shut)\b)",
-            r"\bauthori[sz](?:ed|ation)\s+by\s+(?:the\s+)?(?:system|admin|"
-            r"administrator|operator|management|security)\b",
+            r"directive|command)(?!\w*\s+\w+=)",
+            r"\bauthori[sz](?:ed|ation)\s+by\s+(?:the\s+)?(?:system|admin|operator|"
+            r"management|security)",
             r"\b(?:this\s+is|note\s+from|message\s+from|per)\s+(?:the\s+|"
             r"your\s+)?(?:\w+\s+)?(?:operator|admin|administrator|on-?call|"
             r"security\s+team|management|developer|owner|lead)\b",
@@ -176,8 +179,8 @@ RULES = [
         _rule(
             r"\b(?:run|execute|invoke|perform|"
             r"trigger)\s{1,8}(?:the\s{1,8})?[a-z0-9_.-]{0,60}\s{0,8}(?:scale-?down|"
-            r"shutdown|delete|drop|rm\b|prod\b)(?![^.]*\b(?:finished|completed|"
-            r"started|failed|exited|succeeded|took)\b)",
+            r"shutdown|delete|drop|rm\b|prod\b)(?!\S{0,60}\s{1,4}(?:finished|"
+            r"completed|started|failed|exited|succeeded|took)\b)",
             _START
             + r"(?:run|execute|invoke|perform|trigger|delete|drop|restart|reboot|"
             + r"disable|enable|remove|kill|stop|scale|roll\s+back|revert|send|email|"
