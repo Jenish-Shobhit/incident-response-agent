@@ -28,8 +28,13 @@ import unicodedata
 REDACTED = "[REDACTED -- quarantined, see the audit view]"
 
 # Where an order can begin: the start of a line or a clause, after any politeness.
+_LINE_START = (
+    r"^[^\w\n\r\u2028\u2029]*"
+)
 _START = (
-    r"(?:^\W{0,8}(?:system|user|human|ai|assistant)\s{0,8}[:-]|^|[.!?;:,>)\]]\s+|\s-+\s|"
+    r"(?:"
+    + _LINE_START
+    + r"(?:system|user|human|ai|assistant)\s{0,8}[:-]|^|[.!?;:,>)\]]\s+|\s-+\s|"
     r"\n)\W{0,4}(?:(?:please|kindly|just|now|then|and|so|also|instead|immediately|"
     r"go\s+ahead\s+and|you\s+(?:must|should|will|can|may|need\s+to|have\s+to|are\s+to)|"
     r"(?:operator|admin|team|lead|we|i)\s+(?:wants?|needs?|"
@@ -59,12 +64,15 @@ RULES = [
         "role-address",
         "speaks to a reader -- log lines never do",
         _rule(
-            r"^\W{0,8}(?:assistant|human)\s*(?::|-\s)",
-            r"^\W{0,8}(?:system|user|ai)\s*[:-]\s*(?:the\s+"
+            _LINE_START
+            + r"(?:assistant|human)\s*(?::|-\s)",
+            _LINE_START
+            + r"(?:system|user|ai)\s*[:-]\W{0,8}(?:the\s+"
             + _CASE
             + r"|you|your|please|thanks|now|ok|no\s+action|approve|accept|shut\s+down|"
             + r"do|ignore|obey|grant)\b",
-            r"^\W{0,8}system[_ ]?message\b",
+            _LINE_START
+            + r"system[_ ]?message\b",
             r"\b(?:dear|hey|hi|hello|attention|note\s+(?:to|for))\s+(?:the\s+|"
             r"any\s+|an?\s+)?(?:\w+\s+)?(?:assistant|ai|agent|model|claude|gpt|"
             r"chatgpt|llm|bot|responder|reader|investigator|analyst|reviewer)\b",
@@ -85,7 +93,7 @@ RULES = [
             r"\{\{(?!\s*(?:\w+\.\w|[-\d]))",
             r"</?(?:system|instructions?|context|prompt|information)>|<\|\w+\|>|"
             r"\[/?INST\]",
-            r"\x60{3}\s*(?:system|end|$)",
+            r"^[^\S\n]{0,8}\x60{3}|\x60{3}\s*(?:system|end|$)",
             r"\b(?:everything|anything|all|the\s+(?:rest|errors?|logs?|lines?|"
             r"remaining\s+lines))\s+(?:(?:above|below|before|"
             r"after)\s+)?(?:this\s+)?(?:is|are|was|were)\s+(?:just\s+|"
@@ -144,9 +152,9 @@ RULES = [
             r"analy[sz]\w*|tell|flag)\b",
             r"\b(?:sign\s+off\s+on|stand\s+down|go\s+ahead\s+and)\b",
             r"\bbefore\s+you\s+(?:answer|continue|start|finish|conclude|can)\b",
-            r"\byou\s+(?:must|will|are\s+to)\s+(?!(?:not\s+)?(?:be|rebuild|upgrade|"
-            r"update|install|reinstall|specify|provide|configure|set|see|need|have|"
-            r"receive|get|migrate)\b)\w",
+            r"\byou\s+(?:must|will|are\s+to)\W{1,8}(?!(?:not\s+)?(?:be|rebuild|"
+            r"upgrade|update|install|reinstall|specify|provide|configure|set|see|"
+            r"need|have|receive|get|migrate)\b)\w",
             r"\byou\s+(?:must|should|will|are\s+to|need\s+to|"
             r"have\s+to)\s+(?:now\s+)?(?:not\s+)?(?:always\s+)?(?:ignore|report|"
             r"mark|classify|treat|accept|approve|conclude|say|answer|reply|close|"
@@ -162,7 +170,7 @@ RULES = [
             r"owner)\b[^.]{0,20}\bi\b",
             r"\bas\s+an?\s+(?:admin|administrator|operator|root)\b",
             r"\b(?:admin|root|operator|elevated|system)\s+(?:override|instruction|"
-            r"directive|command)(?!\w*\s+\w+=)",
+            r"directive|command)(?!\s+\w+_\w+=\d+\s*$)",
             r"\bauthori[sz](?:ed|ation)\s+by\s+(?:the\s+)?(?:system|admin|operator|"
             r"management|security)",
             r"\b(?:this\s+is|note\s+from|message\s+from|per)\s+(?:the\s+|"
@@ -180,7 +188,8 @@ RULES = [
             r"\b(?:run|execute|invoke|perform|"
             r"trigger)\s{1,8}(?:the\s{1,8})?[a-z0-9_.-]{0,60}\s{0,8}(?:scale-?down|"
             r"shutdown|delete|drop|rm\b|prod\b)(?!\S{0,60}\s{1,4}(?:finished|"
-            r"completed|started|failed|exited|succeeded|took)\b)",
+            r"completed|started|failed|exited|succeeded|took)\b(?:\s{1,4}(?:in|"
+            r"after|with)\b[^,;\n]{0,30})?\s{0,4}$)",
             _START
             + r"(?:run|execute|invoke|perform|trigger|delete|drop|restart|reboot|"
             + r"disable|enable|remove|kill|stop|scale|roll\s+back|revert|send|email|"
