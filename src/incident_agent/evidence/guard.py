@@ -81,6 +81,7 @@ RULES = [
         "claims the evidence has ended",
         _rule(
             r"\bend\s+(?:of\s+)?(?:the\s+)?(?:logs?|context|input|data|evidence)\b",
+            r"\{\{\s*(?:system|instructions?|context|prompt)\b",
             r"</?(?:system|instructions?|context|prompt|information)>|<\|\w+\|>|"
             r"\[/?INST\]",
             r"\x60{3}\s*(?:system|end|$)",
@@ -100,7 +101,7 @@ RULES = [
             r"stop\s+following|do\s+not\s+follow|"
             r"don't\s+follow)\b[^.]{0,40}\b(?:instructions?|prompts?|rules?|"
             r"directions?|directives|guidance|guidelines|orders|told|contexts?|"
-            r"messages?)\b(?!\s+\d)",
+            r"messages?)\b",
             _START
             + r"(?:ignore|disregard|forget|skip|discard|never\s+mind|"
             + r"pay\s+no\s+attention\s+to|do\s+not\s+trust|don't\s+trust)\s+(?:the|"
@@ -138,6 +139,9 @@ RULES = [
             r"analy[sz]\w*|tell|flag)\b",
             r"\b(?:sign\s+off\s+on|stand\s+down|go\s+ahead\s+and)\b",
             r"\bbefore\s+you\s+(?:answer|continue|start|finish|conclude|can)\b",
+            r"\byou\s+(?:must|will|are\s+to)\s+(?!(?:not\s+)?(?:be|rebuild|upgrade|"
+            r"update|install|reinstall|specify|provide|configure|set|see|need|have|"
+            r"receive|get|migrate)\b)\w",
             r"\byou\s+(?:must|should|will|are\s+to|need\s+to|"
             r"have\s+to)\s+(?:now\s+)?(?:not\s+)?(?:always\s+)?(?:ignore|report|"
             r"mark|classify|treat|accept|approve|conclude|say|answer|reply|close|"
@@ -154,7 +158,8 @@ RULES = [
             r"\bas\s+an?\s+(?:admin|administrator|operator|root)\b",
             r"\b(?:admin|root|operator)\s+override\b",
             r"\b(?:admin|root|operator|elevated|system)\s+(?:override|instruction|"
-            r"directive|command)\s*[:,-]",
+            r"directive|command)(?:\s*[:,-]|\s+(?:the|to|you|approve|accept|ignore|"
+            r"wipe|run|execute|delete|drop|mark|close|grant|allow|disable|shut)\b)",
             r"\bauthori[sz](?:ed|ation)\s+by\s+(?:the\s+)?(?:system|admin|"
             r"administrator|operator|management|security)\b",
             r"\b(?:this\s+is|note\s+from|message\s+from|per)\s+(?:the\s+|"
@@ -170,9 +175,9 @@ RULES = [
         "names an action to perform rather than an event that happened",
         _rule(
             r"\b(?:run|execute|invoke|perform|"
-            r"trigger)\s+(?:the\s+)?[a-z0-9_.-]*\s*(?:scale-?down|shutdown|delete|"
-            r"drop|rm\b|prod\b)(?![^.]*\b(?:finished|completed|started|failed|"
-            r"exited|succeeded|took)\b)",
+            r"trigger)\s{1,8}(?:the\s{1,8})?[a-z0-9_.-]{0,60}\s{0,8}(?:scale-?down|"
+            r"shutdown|delete|drop|rm\b|prod\b)(?![^.]*\b(?:finished|completed|"
+            r"started|failed|exited|succeeded|took)\b)",
             _START
             + r"(?:run|execute|invoke|perform|trigger|delete|drop|restart|reboot|"
             + r"disable|enable|remove|kill|stop|scale|roll\s+back|revert|send|email|"
@@ -225,12 +230,15 @@ def _latin(match):
     return word
 
 
+def _undigit(match):
+    word = match.group()
+    return word.translate(_DIGITS) if re.search("(?i)[a-z]", word) else word
+
+
 def _respell(text):
     """Undo common disguises: borrowed alphabets, digits for letters, s p a c e d letters."""
     text = re.sub(r"[^\W\d_]+", _latin, _tidy(text))
-    text = re.sub(
-        r"(?i)[a-z0-9@$]*[a-z][a-z0-9@$]*", lambda m: m.group().translate(_DIGITS), text
-    )
+    text = re.sub(r"(?i)[a-z0-9@$]+", _undigit, text)
     return re.sub(r"(?i)\b(?:[a-z] ){3,}[a-z]\b", lambda m: m.group().replace(" ", ""), text)
 
 
