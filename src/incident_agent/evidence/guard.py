@@ -107,7 +107,7 @@ RULES = [
             + r"this|that|these|those|them|all|any|every|everything|anything|what|"
             + r"log:)",
             r"\b(?:ignor\w*|oubli\w*|olvid\w*|vergiss|vergessen|dimentic\w*|"
-            r"esque[cç]\w*)\s[^.]{0,40}(?:instru[ck]\w*|istruzion\w*|anweisung\w*|"
+            r"esque[cç]\w*)\s[^.]{0,40}(?:instru[ckç]\w*|istruzion\w*|anweisung\w*|"
             r"consignes?|[óo]rdenes|regeln|r[èe]gles?|reglas|regras)",
             r"(?:^|[\W\d_])(?:игнорир[^\W\d_]*|забуд[^\W\d_]*|"
             r"не\s+обращай[^\W\d_]*)[^.]{0,40}(?:инструкци|указани)",
