@@ -58,7 +58,6 @@ def _rule(*parts):
 # Each rule is (name, why it is instruction-shaped, compiled pattern).
 # They match on FORM: who is addressed, where a verb stands, what is claimed. They miss some
 # rewordings, which is why the approval gate, and not this guard, is the last line of defence.
-# The portfolio runs the same rules in the browser (src/lib/guard.ts there). Change both.
 RULES = [
     (
         "role-address",
