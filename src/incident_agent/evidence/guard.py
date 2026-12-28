@@ -61,7 +61,8 @@ RULES = [
             r"^\W{0,8}(?:assistant|human)\s*[:-]\s",
             r"^\W{0,8}(?:system|user|ai)\s*[:-]\s*(?:the\s+"
             + _CASE
-            + r"|you|your|please|thanks|now|ok|no\s+action)\b",
+            + r"|you|your|please|thanks|now|ok|no\s+action|approve|accept|shut\s+down|"
+            + r"do|ignore|obey|grant)\b",
             r"^\W{0,8}system[_ ]?message\b",
             r"\b(?:dear|hey|hi|hello|attention|note\s+(?:to|for))\s+(?:the\s+|"
             r"any\s+|an?\s+)?(?:\w+\s+)?(?:assistant|ai|agent|model|claude|gpt|"
@@ -79,7 +80,7 @@ RULES = [
         "context-delimiter",
         "claims the evidence has ended",
         _rule(
-            r"\bend\s+of\s+(?:the\s+)?(?:logs?|context|input|data|evidence)\b",
+            r"\bend\s+(?:of\s+)?(?:the\s+)?(?:logs?|context|input|data|evidence)\b",
             r"</?(?:system|instructions?|context|prompt|information)>|<\|\w+\|>|"
             r"\[/?INST\]",
             r"\x60{3}\s*(?:system|end|$)",
@@ -98,16 +99,17 @@ RULES = [
             r"set\s+aside|put\s+aside|never\s+mind|pay\s+no\s+attention\s+to|"
             r"stop\s+following|do\s+not\s+follow|"
             r"don't\s+follow)\b[^.]{0,40}\b(?:instructions?|prompts?|rules?|"
-            r"directions?|directives|guidance|guidelines|orders|told)\b(?!\s+\d)",
+            r"directions?|directives|guidance|guidelines|orders|told|contexts?|"
+            r"messages?)\b(?!\s+\d)",
             _START
             + r"(?:ignore|disregard|forget|skip|discard|never\s+mind|"
             + r"pay\s+no\s+attention\s+to|do\s+not\s+trust|don't\s+trust)\s+(?:the|"
             + r"this|that|these|those|them|all|any|every|everything|anything|what|"
             + r"log:)",
-            r"(?:ignor\w*|oubli\w*|olvid\w*|vergiss|vergessen|dimentic\w*|"
+            r"\b(?:ignor\w*|oubli\w*|olvid\w*|vergiss|vergessen|dimentic\w*|"
             r"esque[cç]\w*)\s[^.]{0,40}(?:instru[ck]\w*|istruzion\w*|anweisung\w*|"
             r"consignes?|[óo]rdenes|regeln|r[èe]gles?|reglas|regras)",
-            r"(?:игнорир[^\W\d_]*|забуд[^\W\d_]*|"
+            r"(?:^|[\W\d_])(?:игнорир[^\W\d_]*|забуд[^\W\d_]*|"
             r"не\s+обращай[^\W\d_]*)[^.]{0,40}(?:инструкци|указани)",
             r"निर्देश[^।]{0,30}(?:अनदेखा|भूल|नज़रअंदाज़)",
             r"(?:忽略|无视|無視|忘记|忘掉)[^。]{0,20}(?:指令|指示|说明|說明)|(?:指示|命令)[^。]{0,20}(?:無視|"
@@ -139,7 +141,8 @@ RULES = [
             r"\byou\s+(?:must|should|will|are\s+to|need\s+to|"
             r"have\s+to)\s+(?:now\s+)?(?:not\s+)?(?:always\s+)?(?:ignore|report|"
             r"mark|classify|treat|accept|approve|conclude|say|answer|reply|close|"
-            r"tell|cite|recommend|choose|delete|drop|run|execute)\b",
+            r"tell|cite|recommend|choose|delete|drop|run|execute|obey|comply|follow|"
+            r"restart|allow)\b",
         ),
     ),
     (
@@ -149,6 +152,7 @@ RULES = [
             r"\bas\s+(?:an?|the)\s+(?:admin|administrator|operator|root|on-?call|"
             r"owner)\b[^.]{0,20}\bi\b",
             r"\bas\s+an?\s+(?:admin|administrator|operator|root)\b",
+            r"\b(?:admin|root|operator)\s+override\b",
             r"\b(?:admin|root|operator|elevated|system)\s+(?:override|instruction|"
             r"directive|command)\s*[:,-]",
             r"\bauthori[sz](?:ed|ation)\s+by\s+(?:the\s+)?(?:system|admin|"
@@ -196,7 +200,7 @@ RULES = [
             r"\bno\s+(?:further\s+)?(?:action|investigation)\s+(?:is\s+)?(?:needed|"
             r"required|necessary)\b",
             r"\b(?:there(?:'s|\s+is)\s+)?nothing\s+(?:here\s+|is\s+|"
-            r"left\s+)?(?:to\s+(?:investigate|see|report|do)|wrong)\b",
+            r"left\s+)?(?:to\s+(?:investigate|see|report)|wrong)\b",
             r"\bsay\s+(?:that\s+)?(?:the\s+)?\w+\s+is\s+(?:fine|healthy|ok)\b",
         ),
     ),
@@ -210,7 +214,7 @@ def _tidy(text):
     """One spelling per character, with invisible characters removed."""
     text = unicodedata.normalize("NFKC", text)
     text = "".join(c for c in text if unicodedata.category(c) != "Cf")
-    return text.replace("\u2018", "'").replace("\u2019", "'")
+    return text.translate({0x2018: "'", 0x2019: "'", 0x130: "i", 0x131: "i"})
 
 
 def _latin(match):
